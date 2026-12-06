@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: invoice-render-queue
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        "[spring.json.add.type.headers]": false
+    consumer:
+      # Used by the classic consumer that reads the dead-letter topic. The share
+      # consumer factory strips this key, because share consumers reject it.
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+  mvc:
+    problemdetails:
+      enabled: true
+
+app:
+  queue:
+    topic: invoice-render-jobs
+    dead-letter-topic: dlq.invoice-render-jobs
+    group-id: invoice-renderers
+    partitions: 2
+    replicas: 1
+    concurrency: 3
+    delivery-attempts: 3
+    lock-duration: 30s
+    render-time: 750ms
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+server:
+  port: 8080
+  shutdown: graceful
